@@ -1,0 +1,19 @@
+# dependencies
+node_modules/
+
+# next.js
+.next/
+out/
+*.tsbuildinfo
+
+# vercel
+.vercel/
+
+# secrets
+.env
+.env.*
+!.env.example
+
+# misc
+.DS_Store
+npm-debug.log*
