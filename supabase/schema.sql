@@ -37,6 +37,10 @@ create index if not exists post_files_post_idx on post_files (post_id);
 alter table posts enable row level security;
 alter table post_files enable row level security;
 
+grant usage on schema public to service_role;
+grant all privileges on table public.posts to service_role;
+grant all privileges on table public.post_files to service_role;
+
 -- Private storage bucket for all uploads. 50 MB per file (Supabase free-tier cap).
 insert into storage.buckets (id, name, public, file_size_limit)
 values ('drops', 'drops', false, 52428800)
