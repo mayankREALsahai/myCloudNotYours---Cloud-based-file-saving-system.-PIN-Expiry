@@ -3,7 +3,11 @@
 Try here: 
 
 Web App: https://sahai-cloud.vercel.app
+
 Android/Ios App: https://expo.dev/accounts/mayank-sahai/projects/mycloudnotyours/builds/4d680501-fc6a-4c39-9121-89141609d67c (get APK from here)
+(or Scan QA for APK)
+<img width="327" height="324" alt="image" src="https://github.com/user-attachments/assets/b110fded-5e19-40fd-bf9c-fdb65fed0221" />
+
 
 A small personal drop box for moving text, links, and files between your phone and computer. Write a title, paste a note or link, attach anything, and it appears on every device that has the page open.
 
