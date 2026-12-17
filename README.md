@@ -16,12 +16,37 @@ Made by Mayank.
 - **Edit and delete** posts. Locked posts ask for the PIN first.
 - **Dark mode.**
 
+## Android app
+
+The same drop box is also available as a native Android app, built with [Expo](https://expo.dev) (React Native) in the `mobile/` folder. It talks to the same API as the website, so anything you post on one shows up on the other.
+
+- Pick photos, videos, and files from your phone, with progress for each upload.
+- Unlock Protected posts with the PIN, and play videos inline.
+- Open or save any file through the Android share sheet.
+- Copy text and links, edit, and delete posts.
+
+**Install the APK**
+
+1. Build it with [EAS Build](https://docs.expo.dev/build/introduction/) (runs in Expo's cloud):
+
+   ```bash
+   cd mobile
+   npx eas-cli login
+   npx eas-cli build --platform android --profile preview
+   ```
+
+2. When the build finishes, open the download link on your Android phone.
+3. Install the APK. If Android asks, allow installs from your browser.
+
+If you change the Vercel domain, update `API_BASE` in `mobile/src/config.ts` and rebuild.
+
 ## Tech stack
 
 - [Next.js](https://nextjs.org) (App Router) and React 19
 - [Tailwind CSS](https://tailwindcss.com) v4
 - [Supabase](https://supabase.com) for Postgres and private file storage
 - [Vercel](https://vercel.com) for hosting and the daily cleanup cron
+- [Expo](https://expo.dev) (React Native) for the Android app
 
 ## How it works
 
@@ -43,6 +68,8 @@ src/app/api/files/[fileId]   redirects to a short-lived signed file URL
 src/app/api/cron/cleanup     daily cleanup job
 src/components/              Dashboard, Composer, PostCard, Header, ThemeToggle
 src/lib/                     server data layer, PIN handling, expiry, link previews
+mobile/App.tsx               Android app screen (Expo)
+mobile/src/                  app components, API client, and config
 ```
 
 ## Setup
