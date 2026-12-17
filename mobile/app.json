@@ -25,6 +25,17 @@
     "web": {
       "favicon": "./assets/favicon.png"
     },
-    "plugins": ["expo-document-picker", "expo-image-picker", "expo-sharing", "expo-video"]
+    "plugins": [
+      "expo-document-picker",
+      ["expo-image-picker", { "microphonePermission": false }],
+      "expo-sharing",
+      "expo-video"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "67c0bee5-6db0-469d-b99e-24c01cb5c1b5"
+      }
+    },
+    "owner": "mayank-sahai"
   }
 }
