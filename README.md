@@ -13,9 +13,11 @@ A small personal drop box for moving text, links, and files between your phone a
 
 ## Features
 
-- **Title, text, links, and any file.** Drag and drop, paste, or pick files. Multiple files upload at once with progress bars.
+- **Collapsible composer.** Starts hidden behind a round **POST** button; tap to expand or collapse.
+- **Optional title, text, links, voice notes, and any file.** Blank titles default to "Untitled". Drag and drop, paste, pick files, or record audio directly from your mic. Multiple files upload at once with progress bars.
 - **Link previews.** Pasted links show the page title and image.
-- **Copy, Open, Download, and Copy link** for every item. Images, videos, and audio play inline.
+- **Copy title, Copy text, Open, Download, and Copy link** for every item. Images, videos, and audio play inline.
+- **Color-coded cards.** Posts cycle through red, blue, and green borders.
 - **Expiry per post:** Never, 1 hour, 1 day, 3 days, 7 days, or a custom amount.
 - **Protect per post.** Lock a post with its own PIN. Locked posts show only the title until the PIN is entered. Each time you turn Protect on, you set a new PIN.
 - **Edit and delete** posts. Locked posts ask for the PIN first.
@@ -25,10 +27,10 @@ A small personal drop box for moving text, links, and files between your phone a
 
 The same drop box is also available as a native Android app, built with [Expo](https://expo.dev) (React Native) in the `mobile/` folder. It talks to the same API as the website, so anything you post on one shows up on the other.
 
-- Pick photos, videos, and files from your phone, with progress for each upload.
-- Unlock Protected posts with the PIN, and play videos inline.
+- Tap the round **POST** button to expand the composer; pick photos, videos, and files or record voice notes with the mic, with progress for each upload.
+- Unlock Protected posts with the PIN, and play videos and audio inline.
 - Open or save any file through the Android share sheet.
-- Copy text and links, edit, and delete posts.
+- Copy title, text, and links, edit, and delete posts.
 
 **Install the APK**
 
@@ -58,7 +60,6 @@ If you change the Vercel domain, update `API_BASE` in `mobile/src/config.ts` and
 - The browser never talks to Supabase directly. All reads and writes go through the Next.js server routes in `src/app/api`, using the Supabase service role key.
 - Files upload straight from the browser to Supabase Storage, so large files don't pass through Vercel.
 - PINs are stored as salted scrypt hashes. After a correct PIN, the server issues a token that lasts 2 hours.
-- Five wrong PINs lock the post for 5 minutes.
 - A daily cron (`/api/cron/cleanup`, set in `vercel.json`) deletes expired posts and uploads that never finished.
 - The feed refreshes every 4 seconds and when the window regains focus.
 
