@@ -1,5 +1,5 @@
 import { randomUUID } from "crypto";
-import { BUCKET, LOCKOUT_MS, MAX_FAILED_ATTEMPTS, TOKEN_TTL_SECONDS } from "./config";
+import { BUCKET, TOKEN_TTL_SECONDS } from "./config";
 import { expiryToDate } from "./expiry";
 import { HttpError } from "./http";
 import { fetchLinkPreview, firstUrl, hostOf } from "./linkPreview";
@@ -120,30 +120,16 @@ export async function getReadyPostRow(id: string): Promise<PostRow> {
   return row;
 }
 
-// Checks a PIN or a token. Counts wrong PINs and locks out after several.
+// Checks a PIN or a token. Unlimited attempts allowed.
 export async function requireAuth(row: PostRow, auth: Auth): Promise<void> {
   if (!row.pin_hash) return;
 
   if (auth.token && checkToken(auth.token, row.id, row.pin_hash)) return;
 
-  if (row.locked_until && new Date(row.locked_until).getTime() > Date.now()) {
-    throw new HttpError(429, "Too many wrong PINs. Wait a few minutes and try again.");
-  }
   if (!auth.pin) throw new HttpError(401, "PIN required");
 
-  if (await verifyPin(auth.pin, row.pin_hash)) {
-    if (row.failed_attempts || row.locked_until) {
-      await db().from("posts").update({ failed_attempts: 0, locked_until: null }).eq("id", row.id);
-    }
-    return;
-  }
+  if (await verifyPin(auth.pin, row.pin_hash)) return;
 
-  const attempts = row.failed_attempts + 1;
-  const patch =
-    attempts >= MAX_FAILED_ATTEMPTS
-      ? { failed_attempts: 0, locked_until: new Date(Date.now() + LOCKOUT_MS).toISOString() }
-      : { failed_attempts: attempts };
-  await db().from("posts").update(patch).eq("id", row.id);
   throw new HttpError(401, "Wrong PIN");
 }
 

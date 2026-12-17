@@ -1,6 +1,14 @@
 import { useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import {
+  AudioModule,
+  RecordingPresets,
+  setAudioModeAsync,
+  useAudioRecorder,
+  useAudioRecorderState,
+} from "expo-audio";
 import * as DocumentPicker from "expo-document-picker";
+import { File } from "expo-file-system";
 import * as ImagePicker from "expo-image-picker";
 import { api, errorMessage, uploadFile } from "../api";
 import { MAX_BODY, MAX_FILE_BYTES, MAX_FILES_PER_POST, MAX_TITLE } from "../config";
@@ -49,6 +57,43 @@ export default function Composer({ onPosted }: { onPosted: () => void }) {
   const [status, setStatus] = useState<string | null>(null);
   const [progress, setProgress] = useState<number[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const audioRecorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
+  const recorderState = useAudioRecorderState(audioRecorder);
+
+  async function toggleRecord() {
+    setError(null);
+    if (recorderState.isRecording) {
+      try {
+        await audioRecorder.stop();
+        const uri = audioRecorder.uri;
+        if (uri) {
+          let size = 0;
+          try {
+            size = new File(uri).size ?? 0;
+          } catch {
+            size = 0;
+          }
+          addPicked([{ uri, name: `voice-${Date.now()}.m4a`, size, type: "audio/mp4" }]);
+        }
+      } catch (e) {
+        setError(errorMessage(e));
+      }
+      return;
+    }
+
+    try {
+      const perm = await AudioModule.requestRecordingPermissionsAsync();
+      if (!perm.granted) {
+        setError("Microphone permission denied");
+        return;
+      }
+      await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
+      await audioRecorder.prepareToRecordAsync();
+      audioRecorder.record();
+    } catch (e) {
+      setError(errorMessage(e));
+    }
+  }
 
   function addPicked(list: Picked[]) {
     if (files.length + list.length > MAX_FILES_PER_POST) {
@@ -130,8 +175,7 @@ export default function Composer({ onPosted }: { onPosted: () => void }) {
 
   async function submit() {
     setError(null);
-    const cleanTitle = title.trim();
-    if (!cleanTitle) return setError("Give it a title");
+    const cleanTitle = title.trim() || "Untitled";
     if (!body.trim() && files.length === 0) return setError("Add some text, a link, or a file");
     if (locked && !pin) return setError("Set a PIN");
     if (locked && pin !== pinConfirm) return setError("PINs don't match");
@@ -202,7 +246,7 @@ export default function Composer({ onPosted }: { onPosted: () => void }) {
         value={title}
         onChangeText={setTitle}
         maxLength={MAX_TITLE}
-        placeholder="Title (required)"
+        placeholder="Title (optional)"
         placeholderTextColor={t.muted}
         editable={!busy}
         style={[s.input, { fontWeight: "600" }]}
@@ -245,6 +289,17 @@ export default function Composer({ onPosted }: { onPosted: () => void }) {
         </Pressable>
         <Pressable onPress={pickFiles} disabled={busy} style={s.chip}>
           <Text style={s.chipText}>📎 Files</Text>
+        </Pressable>
+        <Pressable
+          onPress={toggleRecord}
+          disabled={busy}
+          style={[s.chip, recorderState.isRecording && { backgroundColor: "#dc2626", borderColor: "#dc2626" }]}
+        >
+          <Text style={[s.chipText, recorderState.isRecording && { color: "#ffffff" }]}>
+            {recorderState.isRecording
+              ? `⏹ Stop (${Math.floor((recorderState.durationMillis ?? 0) / 1000)}s)`
+              : "🎤 Record"}
+          </Text>
         </Pressable>
         <Pressable onPress={toggleLock} disabled={busy} style={[s.chip, locked && s.chipOn]}>
           <Text style={[s.chipText, locked && s.chipTextOn]}>🔒 Protect {locked ? "on" : "off"}</Text>

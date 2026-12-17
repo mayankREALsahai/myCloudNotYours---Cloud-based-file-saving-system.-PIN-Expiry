@@ -25,6 +25,7 @@ function Main() {
   const [unlocked, setUnlocked] = useState<Unlocked>({});
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [composerOpen, setComposerOpen] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -93,16 +94,39 @@ function Main() {
         keyExtractor={(p) => p.id}
         contentContainerStyle={styles.list}
         keyboardShouldPersistTaps="handled"
-        ListHeaderComponent={<Composer onPosted={load} />}
+        ListHeaderComponent={
+          <View style={styles.composerWrap}>
+            <Pressable
+              onPress={() => setComposerOpen((v) => !v)}
+              style={[
+                styles.postFab,
+                { backgroundColor: t.primary, borderColor: t.border },
+              ]}
+            >
+              <Text style={[styles.postFabText, { color: t.primaryText }]}>
+                {composerOpen ? "CLOSE" : "POST"}
+              </Text>
+            </Pressable>
+            {composerOpen && (
+              <Composer
+                onPosted={() => {
+                  setComposerOpen(false);
+                  load();
+                }}
+              />
+            )}
+          </View>
+        }
         ListEmptyComponent={
           posts === null ? (
             <Text style={[styles.empty, { color: t.muted }]}>Loading...</Text>
           ) : (
-            <Text style={[styles.empty, { color: t.muted }]}>Nothing here yet. Drop something above.</Text>
+            <Text style={[styles.empty, { color: t.muted }]}>Nothing here yet. Tap POST above to drop something.</Text>
           )
         }
-        renderItem={({ item }) => (
+        renderItem={({ item, index }) => (
           <PostCard
+            index={index}
             post={item}
             token={unlocked[item.id]?.token}
             onUnlock={onUnlock}
@@ -131,5 +155,16 @@ const styles = StyleSheet.create({
   sub: { fontSize: 12, marginTop: 2 },
   error: { paddingHorizontal: 16, paddingTop: 8, fontSize: 13 },
   list: { padding: 16 },
+  composerWrap: { gap: 14, marginBottom: 14 },
+  postFab: {
+    alignSelf: "center",
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+  },
+  postFabText: { fontSize: 12, fontWeight: "700", letterSpacing: 0.6 },
   empty: { textAlign: "center", paddingVertical: 24, fontSize: 14 },
 });

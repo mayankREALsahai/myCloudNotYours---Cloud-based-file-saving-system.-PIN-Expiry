@@ -6,12 +6,19 @@ import { formatBytes, timeAgo, timeLeft } from "@/lib/format";
 import type { FileItem, Post } from "@/lib/types";
 
 type Props = {
+  index: number;
   post: Post;
   token?: string;
   onUnlock: (post: Post, token: string) => void;
   onAuthLost: () => void;
   onChanged: () => void;
 };
+
+const BORDER_COLORS = [
+  "border-red-500 dark:border-red-500",
+  "border-blue-500 dark:border-blue-500",
+  "border-green-500 dark:border-green-500",
+];
 
 const btn =
   "rounded-lg border border-zinc-200 px-2.5 py-1 text-xs font-medium hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-700 dark:hover:bg-zinc-800";
@@ -76,7 +83,7 @@ function FileTile({ file, onCopy }: { file: FileItem; onCopy: (text: string) => 
   );
 }
 
-export default function PostCard({ post, token, onUnlock, onAuthLost, onChanged }: Props) {
+export default function PostCard({ index, post, token, onUnlock, onAuthLost, onChanged }: Props) {
   const [pin, setPin] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -166,13 +173,26 @@ export default function PostCard({ post, token, onUnlock, onAuthLost, onChanged 
     setEditing(true);
   }
 
+  const borderClass = BORDER_COLORS[index % BORDER_COLORS.length];
+
   return (
-    <article className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+    <article
+      className={`my-3 rounded-2xl border-2 bg-white p-5 shadow-sm dark:bg-zinc-900 ${borderClass}`}
+    >
       <header className="min-w-0">
-        <h2 className="truncate font-semibold">
-          {post.locked && <span className="mr-1" aria-label="Protected">🔒</span>}
-          {post.title}
-        </h2>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="min-w-0 flex-1 truncate font-semibold">
+            {post.locked && <span className="mr-1" aria-label="Protected">🔒</span>}
+            {post.title}
+          </h2>
+          <button
+            type="button"
+            onClick={() => copy(post.title, "Title copied")}
+            className="shrink-0 rounded-md border border-zinc-200 px-2 py-0.5 text-xs text-zinc-600 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+          >
+            {copied === "Title copied" ? "Copied ✓" : "Copy"}
+          </button>
+        </div>
         <p className="text-xs text-zinc-500">
           {timeAgo(post.createdAt)}
           {post.editedAt ? " · edited" : ""}
@@ -220,7 +240,7 @@ export default function PostCard({ post, token, onUnlock, onAuthLost, onChanged 
             <button
               type="button"
               onClick={save}
-              disabled={busy || !draftTitle.trim()}
+              disabled={busy}
               className="rounded-lg bg-zinc-900 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900"
             >
               Save

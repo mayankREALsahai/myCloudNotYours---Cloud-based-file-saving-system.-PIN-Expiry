@@ -63,7 +63,58 @@ export default function Composer({ onPosted }: { onPosted: () => void }) {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [recording, setRecording] = useState(false);
+  const [recordSec, setRecordSec] = useState(0);
   const fileInput = useRef<HTMLInputElement>(null);
+  const mediaRec = useRef<MediaRecorder | null>(null);
+  const recTimer = useRef<ReturnType<typeof setInterval> | null>(null);
+  const recChunks = useRef<Blob[]>([]);
+
+  async function toggleRecord() {
+    if (recording) {
+      mediaRec.current?.stop();
+      return;
+    }
+    setError(null);
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      setError("Audio recording is not supported in this browser");
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mimeType = MediaRecorder.isTypeSupported("audio/webm")
+        ? "audio/webm"
+        : MediaRecorder.isTypeSupported("audio/mp4")
+          ? "audio/mp4"
+          : "";
+      const mr = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+      recChunks.current = [];
+      mr.ondataavailable = (ev) => {
+        if (ev.data.size > 0) recChunks.current.push(ev.data);
+      };
+      mr.onstop = () => {
+        stream.getTracks().forEach((tr) => tr.stop());
+        if (recTimer.current) clearInterval(recTimer.current);
+        recTimer.current = null;
+        setRecording(false);
+        setRecordSec(0);
+        const type = mr.mimeType || "audio/webm";
+        const ext = type.includes("mp4") ? "m4a" : type.includes("ogg") ? "ogg" : "webm";
+        const blob = new Blob(recChunks.current, { type });
+        if (blob.size > 0) {
+          const audioFile = new File([blob], `voice-${Date.now()}.${ext}`, { type });
+          addFiles([audioFile]);
+        }
+      };
+      mediaRec.current = mr;
+      mr.start();
+      setRecording(true);
+      setRecordSec(0);
+      recTimer.current = setInterval(() => setRecordSec((s) => s + 1), 1000);
+    } catch {
+      setError("Microphone permission denied");
+    }
+  }
 
   function addFiles(list: FileList | File[] | null | undefined) {
     if (!list || list.length === 0) return;
@@ -121,8 +172,7 @@ export default function Composer({ onPosted }: { onPosted: () => void }) {
     e.preventDefault();
     setError(null);
 
-    const cleanTitle = title.trim();
-    if (!cleanTitle) return setError("Give it a title");
+    const cleanTitle = title.trim() || "Untitled";
     if (!body.trim() && files.length === 0) return setError("Add some text, a link, or a file");
     if (locked && !pin) return setError("Set a PIN");
     if (locked && pin !== pinConfirm) return setError("PINs don't match");
@@ -195,7 +245,7 @@ export default function Composer({ onPosted }: { onPosted: () => void }) {
         value={title}
         onChange={(e) => setTitle(e.target.value)}
         maxLength={MAX_TITLE}
-        placeholder="Title (required)"
+        placeholder="Title (optional)"
         disabled={busy}
         className={`${field} font-medium`}
       />
@@ -242,6 +292,14 @@ export default function Composer({ onPosted }: { onPosted: () => void }) {
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" onClick={() => fileInput.current?.click()} disabled={busy} className={chip}>
           📎 Add files
+        </button>
+        <button
+          type="button"
+          onClick={toggleRecord}
+          disabled={busy}
+          className={`${chip} ${recording ? "border-red-500 bg-red-600 text-white hover:bg-red-700" : ""}`}
+        >
+          {recording ? `⏹ Stop (${Math.floor(recordSec / 60)}:${String(recordSec % 60).padStart(2, "0")})` : "🎤 Record"}
         </button>
         <input
           ref={fileInput}

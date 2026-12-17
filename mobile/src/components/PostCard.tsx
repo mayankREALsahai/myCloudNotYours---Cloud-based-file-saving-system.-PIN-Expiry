@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Alert, Image, Linking, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import * as Clipboard from "expo-clipboard";
 import { Directory, File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
@@ -10,12 +11,15 @@ import { useTheme, type Theme } from "../theme";
 import type { FileItem, Post } from "../types";
 
 type Props = {
+  index: number;
   post: Post;
   token?: string;
   onUnlock: (post: Post, token: string) => void;
   onAuthLost: () => void;
   onChanged: () => void;
 };
+
+const BORDER_COLORS = ["#ef4444", "#3b82f6", "#22c55e"];
 
 // Downloads a file to the phone's cache, then opens the share sheet
 // so you can save it to Files or open it in another app.
@@ -31,6 +35,58 @@ async function downloadAndShare(file: FileItem) {
   if (dest.exists) dest.delete();
   const saved = await File.downloadFileAsync(url, dest);
   await Sharing.shareAsync(saved.uri, { mimeType: file.mime, dialogTitle: file.name });
+}
+
+// Plays audio inline with play/pause and time readout.
+function AudioTile({ uri, t }: { uri: string; t: Theme }) {
+  const player = useAudioPlayer({ uri });
+  const status = useAudioPlayerStatus(player);
+  const playing = status.playing;
+
+  function toggle() {
+    if (playing) {
+      player.pause();
+    } else {
+      if (status.didJustFinish) player.seekTo(0);
+      player.play();
+    }
+  }
+
+  const fmt = (sec: number) => {
+    const s = Math.max(0, Math.floor(sec || 0));
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  };
+
+  return (
+    <View
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 10,
+        backgroundColor: t.chip,
+        borderRadius: 10,
+        paddingHorizontal: 12,
+        paddingVertical: 10,
+      }}
+    >
+      <Pressable
+        onPress={toggle}
+        style={{
+          backgroundColor: t.primary,
+          borderRadius: 999,
+          paddingHorizontal: 14,
+          paddingVertical: 6,
+        }}
+      >
+        <Text style={{ color: t.primaryText, fontSize: 13, fontWeight: "600" }}>
+          {playing ? "Pause" : "▶ Play"}
+        </Text>
+      </Pressable>
+      <Text style={{ color: t.muted, fontSize: 12 }}>
+        {fmt(status.currentTime)} / {fmt(status.duration)}
+      </Text>
+    </View>
+  );
 }
 
 // Shows a video inline with native controls.
@@ -69,6 +125,7 @@ function FileTile({ file, onCopy }: { file: FileItem; onCopy: (text: string) => 
         <Image source={{ uri }} resizeMode="contain" style={s.image} />
       )}
       {file.mime.startsWith("video/") && <VideoTile uri={uri} t={t} />}
+      {file.mime.startsWith("audio/") && <AudioTile uri={uri} t={t} />}
 
       <View style={s.meta}>
         <Text style={s.name} numberOfLines={1}>
@@ -89,7 +146,7 @@ function FileTile({ file, onCopy }: { file: FileItem; onCopy: (text: string) => 
   );
 }
 
-export default function PostCard({ post, token, onUnlock, onAuthLost, onChanged }: Props) {
+export default function PostCard({ index, post, token, onUnlock, onAuthLost, onChanged }: Props) {
   const t = useTheme();
   const [pin, setPin] = useState("");
   const [busy, setBusy] = useState(false);
@@ -184,13 +241,20 @@ export default function PostCard({ post, token, onUnlock, onAuthLost, onChanged 
     setEditing(true);
   }
 
+  const borderColor = BORDER_COLORS[index % BORDER_COLORS.length];
+
   return (
-    <View style={s.card}>
+    <View style={[s.card, { borderColor }]}>
       <View>
-        <Text style={s.title}>
-          {post.locked ? "🔒 " : ""}
-          {post.title}
-        </Text>
+        <View style={s.titleRow}>
+          <Text style={s.title} numberOfLines={2}>
+            {post.locked ? "🔒 " : ""}
+            {post.title}
+          </Text>
+          <Pressable onPress={() => copy(post.title, "Title copied")} style={s.titleCopyBtn}>
+            <Text style={s.titleCopyText}>{copied === "Title copied" ? "Copied ✓" : "Copy"}</Text>
+          </Pressable>
+        </View>
         <Text style={s.meta}>
           {timeAgo(post.createdAt)}
           {post.editedAt ? " · edited" : ""}
@@ -232,7 +296,7 @@ export default function PostCard({ post, token, onUnlock, onAuthLost, onChanged 
             style={[s.input, { minHeight: 80, textAlignVertical: "top" }]}
           />
           <View style={s.actions}>
-            <Pressable onPress={save} disabled={busy || !draftTitle.trim()} style={s.primary}>
+            <Pressable onPress={save} disabled={busy} style={s.primary}>
               <Text style={s.primaryText}>Save</Text>
             </Pressable>
             <Pressable
@@ -303,8 +367,19 @@ export default function PostCard({ post, token, onUnlock, onAuthLost, onChanged 
 
 function postStyles(t: Theme) {
   return StyleSheet.create({
-    card: { backgroundColor: t.card, borderColor: t.border, borderWidth: 1, borderRadius: 16, padding: 14, gap: 10 },
-    title: { color: t.text, fontWeight: "600", fontSize: 16 },
+    card: {
+      backgroundColor: t.card,
+      borderColor: t.border,
+      borderWidth: 2,
+      borderRadius: 16,
+      padding: 16,
+      marginVertical: 4,
+      gap: 10,
+    },
+    titleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+    title: { color: t.text, fontWeight: "600", fontSize: 16, flex: 1 },
+    titleCopyBtn: { borderWidth: 1, borderColor: t.border, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 4 },
+    titleCopyText: { color: t.muted, fontSize: 11, fontWeight: "500" },
     meta: { color: t.muted, fontSize: 12, marginTop: 2 },
     body: { color: t.text, fontSize: 15, lineHeight: 21 },
     input: { borderWidth: 1, borderColor: t.border, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, color: t.text, backgroundColor: t.input, fontSize: 15 },

@@ -27,9 +27,15 @@
     },
     "plugins": [
       "expo-document-picker",
-      ["expo-image-picker", { "microphonePermission": false }],
+      [
+        "expo-image-picker",
+        {
+          "microphonePermission": false
+        }
+      ],
       "expo-sharing",
-      "expo-video"
+      "expo-video",
+      "expo-audio"
     ],
     "extra": {
       "eas": {

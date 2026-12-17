@@ -15,6 +15,7 @@ export default function Dashboard() {
   const [posts, setPosts] = useState<Post[] | null>(null);
   const [unlocked, setUnlocked] = useState<Unlocked>({});
   const [error, setError] = useState<string | null>(null);
+  const [composerOpen, setComposerOpen] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -60,20 +61,38 @@ export default function Dashboard() {
     <div className="min-h-screen">
       <Header />
 
-      <main className="mx-auto max-w-2xl space-y-6 px-4 py-6">
-        <Composer onPosted={load} />
+      <main className="mx-auto max-w-2xl space-y-5 px-4 py-6">
+        <div className="flex justify-center">
+          <button
+            type="button"
+            onClick={() => setComposerOpen((v) => !v)}
+            className="flex h-14 w-14 items-center justify-center rounded-full bg-zinc-900 text-xs font-bold tracking-wider text-white shadow-md transition hover:scale-105 hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
+          >
+            {composerOpen ? "CLOSE" : "POST"}
+          </button>
+        </div>
+
+        {composerOpen && (
+          <Composer
+            onPosted={() => {
+              setComposerOpen(false);
+              load();
+            }}
+          />
+        )}
 
         {error && <p className="text-center text-sm text-red-600 dark:text-red-400">{error}</p>}
 
-        <section className="space-y-3">
+        <section className="space-y-4">
           {posts === null ? (
             <p className="text-center text-sm text-zinc-500">Loading...</p>
           ) : visible.length === 0 ? (
-            <p className="text-center text-sm text-zinc-500">Nothing here yet. Drop something above.</p>
+            <p className="text-center text-sm text-zinc-500">Nothing here yet. Tap POST above to drop something.</p>
           ) : (
-            visible.map((p) => (
+            visible.map((p, index) => (
               <PostCard
                 key={p.id}
+                index={index}
                 post={p}
                 token={unlocked[p.id]?.token}
                 onUnlock={onUnlock}

@@ -49,8 +49,7 @@ export function sanitizeName(name: string): string {
 }
 
 export function parseCreate(b: Record<string, unknown>): CreateInput {
-  const title = (readText(b.title, MAX_TITLE, "Title") ?? "").trim();
-  if (!title) throw new HttpError(400, "Title is required");
+  const title = (readText(b.title, MAX_TITLE, "Title") ?? "").trim() || "Untitled";
 
   const body = (readText(b.body, MAX_BODY, "Text") ?? "").trim() || null;
 
@@ -95,8 +94,7 @@ export function parseCreate(b: Record<string, unknown>): CreateInput {
 export function parseEdit(b: Record<string, unknown>): EditInput {
   const out: EditInput = {};
   if ("title" in b) {
-    const title = (readText(b.title, MAX_TITLE, "Title") ?? "").trim();
-    if (!title) throw new HttpError(400, "Title can't be empty");
+    const title = (readText(b.title, MAX_TITLE, "Title") ?? "").trim() || "Untitled";
     out.title = title;
   }
   if ("body" in b) {
