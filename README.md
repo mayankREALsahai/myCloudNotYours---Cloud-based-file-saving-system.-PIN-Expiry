@@ -22,6 +22,16 @@ A small personal drop box for moving text, links, and files between your phone a
 - **Protect per post.** Lock a post with its own PIN. Locked posts show only the title until the PIN is entered. Each time you turn Protect on, you set a new PIN.
 - **Edit and delete** posts. Locked posts ask for the PIN first.
 - **Dark mode.**
+- **Installable PWA.** Install directly from Chrome, Edge, or Safari ("Add to Home Screen") as a standalone app.
+
+## Install as PWA
+
+You can install the web app directly from your browser without an app store:
+
+- **Chrome / Edge (Desktop & Android):** Open `https://sahai-cloud.vercel.app` and click the **Install** icon in the address bar (or menu → **Install app**).
+- **Safari (iPhone / iPad):** Open the site → tap **Share** → **Add to Home Screen**.
+
+The service worker (`public/sw.js`) caches only static UI assets (`/_next/static/*`, icons, manifest) and **never** caches `/api/*` routes or Supabase file URLs, so the feed stays fresh and locked posts are never cached on disk.
 
 ## Android app
 
@@ -74,6 +84,8 @@ src/app/api/files/[fileId]   redirects to a short-lived signed file URL
 src/app/api/cron/cleanup     daily cleanup job
 src/components/              Dashboard, Composer, PostCard, Header, ThemeToggle
 src/lib/                     server data layer, PIN handling, expiry, link previews
+src/app/manifest.ts          PWA web app manifest
+public/sw.js                 service worker (caches static assets only, never /api/*)
 mobile/App.tsx               Android app screen (Expo)
 mobile/src/                  app components, API client, and config
 ```
