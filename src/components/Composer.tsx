@@ -238,7 +238,7 @@ export default function Composer({ onPosted }: { onPosted: () => void }) {
       className={`space-y-3 rounded-2xl border bg-white p-4 shadow-sm transition dark:bg-zinc-900 ${
         dragOver
           ? "border-blue-500 ring-2 ring-blue-500/30"
-          : "border-zinc-200 dark:border-zinc-800"
+          : "border-black dark:border-white"
       }`}
     >
       <input

@@ -225,7 +225,7 @@ export default function Composer({ onPosted }: { onPosted: () => void }) {
   }
 
   const s = StyleSheet.create({
-    card: { backgroundColor: t.card, borderColor: t.border, borderWidth: 1, borderRadius: 16, padding: 14, gap: 12 },
+    card: { backgroundColor: t.card, borderColor: t.dark ? "#ffffff" : "#000000", borderWidth: 2, borderRadius: 16, padding: 14, gap: 12 },
     input: { borderWidth: 1, borderColor: t.border, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, color: t.text, backgroundColor: t.input, fontSize: 15 },
     chip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, borderWidth: 1, borderColor: t.border, backgroundColor: t.chip },
     chipText: { color: t.text, fontSize: 13, fontWeight: "500" },
